@@ -83,7 +83,7 @@ in
       programs.zsh = {
         enable = mkEnableOption "Z shell (Zsh)";
 
-        package = lib.mkPackageOption pkgs "zsh" { };
+        package = lib.mkPackageOption pkgs "zsh" { nullable = true; };
 
         autocd = mkOption {
           default = null;
@@ -449,7 +449,9 @@ in
         }
 
         {
-          home.packages = [ cfg.package ] ++ lib.optional cfg.enableCompletion pkgs.nix-zsh-completions;
+          home.packages =
+            lib.optional (cfg.package != null) cfg.package
+            ++ lib.optional cfg.enableCompletion pkgs.nix-zsh-completions;
 
           programs.zsh.initContent = lib.mkMerge [
             (mkOrder 510 "typeset -U path cdpath fpath manpath")
@@ -465,7 +467,9 @@ in
                 fpath+=($profile/share/zsh/site-functions $profile/share/zsh/$ZSH_VERSION/functions $profile/share/zsh/vendor-completions)
               done
 
-              HELPDIR="${cfg.package}/share/zsh/$ZSH_VERSION/help"
+              ${lib.optionalString (cfg.package != null) ''
+                HELPDIR="${cfg.package}/share/zsh/$ZSH_VERSION/help"
+              ''}
             '')
 
             (lib.mkIf (cfg.defaultKeymap != null) (
